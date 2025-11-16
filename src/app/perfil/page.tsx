@@ -11,6 +11,7 @@ export default function PerfilPage() {
   const [showRegisterModal, setShowRegisterModal] = useState(false);
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
+  const [loginError, setLoginError] = useState('');
   
   // Estados para registro
   const [registerName, setRegisterName] = useState('');
@@ -22,17 +23,18 @@ export default function PerfilPage() {
   const [registerWeight, setRegisterWeight] = useState('');
   const [registerGoal, setRegisterGoal] = useState('Emagrecimento');
   const [registerActivityLevel, setRegisterActivityLevel] = useState('Moderado');
+  const [registerError, setRegisterError] = useState('');
 
   const [isPremium, setIsPremium] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   const [userData, setUserData] = useState({
-    name: 'Maria Silva',
-    email: 'maria.silva@email.com',
-    age: 28,
-    height: 165,
-    weight: 68.5,
+    name: 'Usuário',
+    email: 'usuario@email.com',
+    age: 25,
+    height: 170,
+    weight: 70,
     goal: 'Emagrecimento',
     activityLevel: 'Moderado',
     memberSince: 'Janeiro 2024',
@@ -49,10 +51,18 @@ export default function PerfilPage() {
     
     setIsLoggedIn(loggedIn);
     
-    if (savedUserData) {
-      const parsedData = JSON.parse(savedUserData);
-      setUserData(parsedData);
-      setEditData(parsedData);
+    if (loggedIn && savedUserData) {
+      try {
+        const parsedData = JSON.parse(savedUserData);
+        setUserData(parsedData);
+        setEditData(parsedData);
+      } catch (error) {
+        console.error('Erro ao carregar dados do usuário:', error);
+        // Se houver erro, fazer logout
+        localStorage.removeItem('isLoggedIn');
+        localStorage.removeItem('userData');
+        setIsLoggedIn(false);
+      }
     }
 
     if (savedPlan) {
@@ -62,121 +72,156 @@ export default function PerfilPage() {
   }, []);
 
   const handleLogin = () => {
+    setLoginError('');
+
     if (!loginEmail || !loginPassword) {
-      alert('Por favor, preencha todos os campos.');
+      setLoginError('Por favor, preencha todos os campos.');
       return;
     }
 
-    // Verificar se usuário existe no localStorage
-    const registeredUsers = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
-    const user = registeredUsers.find((u: any) => u.email === loginEmail && u.password === loginPassword);
+    // Validar formato de e-mail
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(loginEmail)) {
+      setLoginError('Por favor, insira um e-mail válido.');
+      return;
+    }
 
-    if (user) {
-      localStorage.setItem('isLoggedIn', 'true');
-      localStorage.setItem('userData', JSON.stringify(user));
-      setUserData(user);
-      setIsLoggedIn(true);
-      setShowLoginModal(false);
-      setLoginEmail('');
-      setLoginPassword('');
-      alert('Login realizado com sucesso! ✅');
-    } else {
-      alert('E-mail ou senha incorretos. Por favor, verifique suas credenciais ou crie uma conta.');
+    try {
+      // Verificar se usuário existe no localStorage
+      const registeredUsers = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
+      const user = registeredUsers.find((u: any) => 
+        u.email.toLowerCase() === loginEmail.toLowerCase() && 
+        u.password === loginPassword
+      );
+
+      if (user) {
+        localStorage.setItem('isLoggedIn', 'true');
+        localStorage.setItem('userData', JSON.stringify(user));
+        setUserData(user);
+        setIsLoggedIn(true);
+        setShowLoginModal(false);
+        setLoginEmail('');
+        setLoginPassword('');
+        setLoginError('');
+      } else {
+        setLoginError('E-mail ou senha incorretos. Verifique suas credenciais ou crie uma conta.');
+      }
+    } catch (error) {
+      console.error('Erro ao fazer login:', error);
+      setLoginError('Erro ao fazer login. Tente novamente.');
     }
   };
 
   const handleRegister = () => {
+    setRegisterError('');
+
     // Validações
     if (!registerName || !registerEmail || !registerPassword || !registerConfirmPassword) {
-      alert('Por favor, preencha todos os campos obrigatórios.');
+      setRegisterError('Por favor, preencha todos os campos obrigatórios.');
+      return;
+    }
+
+    if (registerName.trim().length < 3) {
+      setRegisterError('O nome deve ter no mínimo 3 caracteres.');
       return;
     }
 
     if (registerPassword.length < 6) {
-      alert('A senha deve ter no mínimo 6 caracteres.');
+      setRegisterError('A senha deve ter no mínimo 6 caracteres.');
       return;
     }
 
     if (registerPassword !== registerConfirmPassword) {
-      alert('As senhas não coincidem. Por favor, verifique.');
+      setRegisterError('As senhas não coincidem. Por favor, verifique.');
       return;
     }
 
     // Validar e-mail
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(registerEmail)) {
-      alert('Por favor, insira um e-mail válido.');
+      setRegisterError('Por favor, insira um e-mail válido.');
       return;
     }
 
-    // Verificar se e-mail já existe
-    const registeredUsers = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
-    const emailExists = registeredUsers.some((u: any) => u.email === registerEmail);
+    try {
+      // Verificar se e-mail já existe
+      const registeredUsers = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
+      const emailExists = registeredUsers.some((u: any) => 
+        u.email.toLowerCase() === registerEmail.toLowerCase()
+      );
 
-    if (emailExists) {
-      alert('Este e-mail já está cadastrado. Por favor, faça login ou use outro e-mail.');
-      return;
+      if (emailExists) {
+        setRegisterError('Este e-mail já está cadastrado. Por favor, faça login ou use outro e-mail.');
+        return;
+      }
+
+      // Criar novo usuário
+      const newUser = {
+        name: registerName.trim(),
+        email: registerEmail.toLowerCase().trim(),
+        password: registerPassword,
+        age: registerAge ? parseInt(registerAge) : 25,
+        height: registerHeight ? parseInt(registerHeight) : 170,
+        weight: registerWeight ? parseFloat(registerWeight) : 70,
+        goal: registerGoal,
+        activityLevel: registerActivityLevel,
+        memberSince: new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }),
+        plan: 'Gratuito'
+      };
+
+      // Salvar usuário
+      registeredUsers.push(newUser);
+      localStorage.setItem('registeredUsers', JSON.stringify(registeredUsers));
+
+      // Fazer login automático
+      localStorage.setItem('isLoggedIn', 'true');
+      localStorage.setItem('userData', JSON.stringify(newUser));
+      setUserData(newUser);
+      setIsLoggedIn(true);
+      setShowRegisterModal(false);
+
+      // Limpar campos
+      setRegisterName('');
+      setRegisterEmail('');
+      setRegisterPassword('');
+      setRegisterConfirmPassword('');
+      setRegisterAge('');
+      setRegisterHeight('');
+      setRegisterWeight('');
+      setRegisterError('');
+    } catch (error) {
+      console.error('Erro ao criar conta:', error);
+      setRegisterError('Erro ao criar conta. Tente novamente.');
     }
-
-    // Criar novo usuário
-    const newUser = {
-      name: registerName,
-      email: registerEmail,
-      password: registerPassword,
-      age: registerAge ? parseInt(registerAge) : 25,
-      height: registerHeight ? parseInt(registerHeight) : 170,
-      weight: registerWeight ? parseFloat(registerWeight) : 70,
-      goal: registerGoal,
-      activityLevel: registerActivityLevel,
-      memberSince: new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }),
-      plan: 'Gratuito'
-    };
-
-    // Salvar usuário
-    registeredUsers.push(newUser);
-    localStorage.setItem('registeredUsers', JSON.stringify(registeredUsers));
-
-    // Fazer login automático
-    localStorage.setItem('isLoggedIn', 'true');
-    localStorage.setItem('userData', JSON.stringify(newUser));
-    setUserData(newUser);
-    setIsLoggedIn(true);
-    setShowRegisterModal(false);
-
-    // Limpar campos
-    setRegisterName('');
-    setRegisterEmail('');
-    setRegisterPassword('');
-    setRegisterConfirmPassword('');
-    setRegisterAge('');
-    setRegisterHeight('');
-    setRegisterWeight('');
-
-    alert('Conta criada com sucesso! Bem-vindo(a) ao NutriFit BR! 🎉');
   };
 
   const handleSaveEdit = () => {
-    setUserData(editData);
-    
-    // Atualizar no localStorage
-    localStorage.setItem('userData', JSON.stringify(editData));
-    
-    // Atualizar na lista de usuários registrados
-    const registeredUsers = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
-    const updatedUsers = registeredUsers.map((u: any) => 
-      u.email === editData.email ? editData : u
-    );
-    localStorage.setItem('registeredUsers', JSON.stringify(updatedUsers));
-    
-    setShowEditModal(false);
-    alert('Dados atualizados com sucesso! ✅');
+    try {
+      setUserData(editData);
+      
+      // Atualizar no localStorage
+      localStorage.setItem('userData', JSON.stringify(editData));
+      
+      // Atualizar na lista de usuários registrados
+      const registeredUsers = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
+      const updatedUsers = registeredUsers.map((u: any) => 
+        u.email === editData.email ? editData : u
+      );
+      localStorage.setItem('registeredUsers', JSON.stringify(updatedUsers));
+      
+      setShowEditModal(false);
+      alert('Dados atualizados com sucesso! ✅');
+    } catch (error) {
+      console.error('Erro ao salvar dados:', error);
+      alert('Erro ao salvar dados. Tente novamente.');
+    }
   };
 
   const handleLogout = () => {
     localStorage.removeItem('isLoggedIn');
+    localStorage.removeItem('userData');
     setIsLoggedIn(false);
     setShowLogoutConfirm(false);
-    alert('Você saiu da sua conta.');
   };
 
   const handlePremium = () => {
@@ -224,7 +269,11 @@ export default function PerfilPage() {
                 <input
                   type="email"
                   value={loginEmail}
-                  onChange={(e) => setLoginEmail(e.target.value)}
+                  onChange={(e) => {
+                    setLoginEmail(e.target.value);
+                    setLoginError('');
+                  }}
+                  onKeyPress={(e) => e.key === 'Enter' && handleLogin()}
                   placeholder="seu@email.com"
                   className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                 />
@@ -238,12 +287,22 @@ export default function PerfilPage() {
                 <input
                   type="password"
                   value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
+                  onChange={(e) => {
+                    setLoginPassword(e.target.value);
+                    setLoginError('');
+                  }}
+                  onKeyPress={(e) => e.key === 'Enter' && handleLogin()}
                   placeholder="••••••••"
                   className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                 />
               </div>
             </div>
+
+            {loginError && (
+              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm">
+                {loginError}
+              </div>
+            )}
 
             <button
               onClick={handleLogin}
@@ -269,7 +328,10 @@ export default function PerfilPage() {
             </div>
 
             <button
-              onClick={() => setShowRegisterModal(true)}
+              onClick={() => {
+                setShowRegisterModal(true);
+                setLoginError('');
+              }}
               className="w-full bg-gray-100 text-gray-700 py-4 rounded-xl font-semibold hover:bg-gray-200 transition-colors flex items-center justify-center gap-2"
             >
               <UserPlus className="w-5 h-5" />
@@ -285,7 +347,10 @@ export default function PerfilPage() {
               <div className="flex items-center justify-between mb-6">
                 <h3 className="text-xl font-bold text-gray-900">Criar Conta</h3>
                 <button 
-                  onClick={() => setShowRegisterModal(false)}
+                  onClick={() => {
+                    setShowRegisterModal(false);
+                    setRegisterError('');
+                  }}
                   className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 transition-colors"
                 >
                   <X className="w-5 h-5 text-gray-500" />
@@ -298,7 +363,10 @@ export default function PerfilPage() {
                   <input
                     type="text"
                     value={registerName}
-                    onChange={(e) => setRegisterName(e.target.value)}
+                    onChange={(e) => {
+                      setRegisterName(e.target.value);
+                      setRegisterError('');
+                    }}
                     placeholder="Seu nome"
                     className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                   />
@@ -309,7 +377,10 @@ export default function PerfilPage() {
                   <input
                     type="email"
                     value={registerEmail}
-                    onChange={(e) => setRegisterEmail(e.target.value)}
+                    onChange={(e) => {
+                      setRegisterEmail(e.target.value);
+                      setRegisterError('');
+                    }}
                     placeholder="seu@email.com"
                     className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                   />
@@ -320,7 +391,10 @@ export default function PerfilPage() {
                   <input
                     type="password"
                     value={registerPassword}
-                    onChange={(e) => setRegisterPassword(e.target.value)}
+                    onChange={(e) => {
+                      setRegisterPassword(e.target.value);
+                      setRegisterError('');
+                    }}
                     placeholder="••••••••"
                     className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                   />
@@ -331,7 +405,10 @@ export default function PerfilPage() {
                   <input
                     type="password"
                     value={registerConfirmPassword}
-                    onChange={(e) => setRegisterConfirmPassword(e.target.value)}
+                    onChange={(e) => {
+                      setRegisterConfirmPassword(e.target.value);
+                      setRegisterError('');
+                    }}
                     placeholder="••••••••"
                     className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                   />
@@ -403,11 +480,20 @@ export default function PerfilPage() {
                     </select>
                   </div>
                 </div>
+
+                {registerError && (
+                  <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm">
+                    {registerError}
+                  </div>
+                )}
               </div>
 
               <div className="flex gap-3 mt-6">
                 <button 
-                  onClick={() => setShowRegisterModal(false)}
+                  onClick={() => {
+                    setShowRegisterModal(false);
+                    setRegisterError('');
+                  }}
                   className="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-semibold hover:bg-gray-200 transition-colors"
                 >
                   Cancelar

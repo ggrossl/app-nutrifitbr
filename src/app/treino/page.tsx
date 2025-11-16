@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import TopNav from '@/components/custom/TopNav';
 import BottomNav from '@/components/custom/BottomNav';
 import { Dumbbell, Clock, Flame, Play, CheckCircle2, ChevronRight, Trophy, TrendingUp } from 'lucide-react';
+import { loadPlanConfig } from '@/lib/planConfig';
 
 interface Exercise {
   id: string;
@@ -20,99 +21,176 @@ interface Workout {
   duration: string;
   calories: number;
   difficulty: 'Iniciante' | 'Intermediário' | 'Avançado';
+  type: 'Musculação' | 'Cardio' | 'Funcional';
   exercises: Exercise[];
+  isPremium: boolean;
 }
 
 export default function TreinoPage() {
   const [activeWorkout, setActiveWorkout] = useState<string | null>(null);
   const [completedExercises, setCompletedExercises] = useState<Set<string>>(new Set());
+  const [selectedFilter, setSelectedFilter] = useState('Todos');
+  const [selectedPlan, setSelectedPlan] = useState('Gratuito');
 
+  useEffect(() => {
+    const savedPlan = localStorage.getItem('selectedPlan');
+    if (savedPlan) {
+      setSelectedPlan(savedPlan);
+    }
+  }, []);
+
+  // Treinos baseados em ciência do treinamento
+  // Frequência: 2x por semana por grupo muscular para hipertrofia ótima
   const workouts: Workout[] = [
     {
       id: '1',
-      name: 'Treino de Peito e Tríceps',
-      duration: '45 min',
-      calories: 320,
+      name: 'Treino A - Peito, Ombros e Tríceps',
+      duration: '50 min',
+      calories: 340,
       difficulty: 'Intermediário',
+      type: 'Musculação',
+      isPremium: false,
       exercises: [
-        { id: '1-1', name: 'Supino Reto', sets: 4, reps: '8-12', rest: '90s', completed: false },
-        { id: '1-2', name: 'Supino Inclinado', sets: 3, reps: '10-12', rest: '60s', completed: false },
-        { id: '1-3', name: 'Crucifixo', sets: 3, reps: '12-15', rest: '60s', completed: false },
-        { id: '1-4', name: 'Tríceps Testa', sets: 3, reps: '10-12', rest: '60s', completed: false },
-        { id: '1-5', name: 'Tríceps Corda', sets: 3, reps: '12-15', rest: '45s', completed: false },
+        { id: '1-1', name: 'Supino Reto com Barra', sets: 4, reps: '6-8', rest: '120s', completed: false },
+        { id: '1-2', name: 'Supino Inclinado com Halteres', sets: 3, reps: '8-12', rest: '90s', completed: false },
+        { id: '1-3', name: 'Desenvolvimento com Halteres', sets: 4, reps: '8-10', rest: '90s', completed: false },
+        { id: '1-4', name: 'Elevação Lateral', sets: 3, reps: '12-15', rest: '60s', completed: false },
+        { id: '1-5', name: 'Tríceps na Polia', sets: 3, reps: '10-12', rest: '60s', completed: false },
+        { id: '1-6', name: 'Tríceps Francês', sets: 3, reps: '10-12', rest: '60s', completed: false },
       ]
     },
     {
       id: '2',
-      name: 'Treino de Costas e Bíceps',
+      name: 'Treino B - Costas e Bíceps',
       duration: '50 min',
-      calories: 350,
+      calories: 360,
       difficulty: 'Intermediário',
+      type: 'Musculação',
+      isPremium: false,
       exercises: [
-        { id: '2-1', name: 'Barra Fixa', sets: 4, reps: '6-10', rest: '90s', completed: false },
-        { id: '2-2', name: 'Remada Curvada', sets: 4, reps: '8-12', rest: '90s', completed: false },
-        { id: '2-3', name: 'Pulldown', sets: 3, reps: '10-12', rest: '60s', completed: false },
-        { id: '2-4', name: 'Rosca Direta', sets: 3, reps: '10-12', rest: '60s', completed: false },
-        { id: '2-5', name: 'Rosca Martelo', sets: 3, reps: '12-15', rest: '45s', completed: false },
+        { id: '2-1', name: 'Barra Fixa (ou Puxada)', sets: 4, reps: '6-10', rest: '120s', completed: false },
+        { id: '2-2', name: 'Remada Curvada', sets: 4, reps: '8-10', rest: '90s', completed: false },
+        { id: '2-3', name: 'Remada Unilateral', sets: 3, reps: '10-12', rest: '60s', completed: false },
+        { id: '2-4', name: 'Pulldown Pegada Fechada', sets: 3, reps: '10-12', rest: '60s', completed: false },
+        { id: '2-5', name: 'Rosca Direta com Barra', sets: 3, reps: '8-12', rest: '60s', completed: false },
+        { id: '2-6', name: 'Rosca Martelo', sets: 3, reps: '10-15', rest: '60s', completed: false },
       ]
     },
     {
       id: '3',
-      name: 'Treino de Pernas',
+      name: 'Treino C - Pernas Completo',
       duration: '60 min',
-      calories: 420,
+      calories: 450,
       difficulty: 'Avançado',
+      type: 'Musculação',
+      isPremium: false,
       exercises: [
-        { id: '3-1', name: 'Agachamento Livre', sets: 4, reps: '8-12', rest: '120s', completed: false },
-        { id: '3-2', name: 'Leg Press', sets: 4, reps: '10-15', rest: '90s', completed: false },
-        { id: '3-3', name: 'Cadeira Extensora', sets: 3, reps: '12-15', rest: '60s', completed: false },
-        { id: '3-4', name: 'Mesa Flexora', sets: 3, reps: '12-15', rest: '60s', completed: false },
-        { id: '3-5', name: 'Panturrilha em Pé', sets: 4, reps: '15-20', rest: '45s', completed: false },
+        { id: '3-1', name: 'Agachamento Livre', sets: 4, reps: '6-10', rest: '150s', completed: false },
+        { id: '3-2', name: 'Leg Press 45°', sets: 3, reps: '10-15', rest: '120s', completed: false },
+        { id: '3-3', name: 'Stiff (Posterior)', sets: 4, reps: '8-12', rest: '90s', completed: false },
+        { id: '3-4', name: 'Cadeira Extensora', sets: 3, reps: '12-15', rest: '60s', completed: false },
+        { id: '3-5', name: 'Mesa Flexora', sets: 3, reps: '12-15', rest: '60s', completed: false },
+        { id: '3-6', name: 'Panturrilha em Pé', sets: 4, reps: '15-20', rest: '45s', completed: false },
       ]
     },
     {
       id: '4',
-      name: 'Treino de Ombros e Abdômen',
-      duration: '40 min',
-      calories: 280,
-      difficulty: 'Intermediário',
+      name: 'HIIT - Queima Máxima',
+      duration: '25 min',
+      calories: 380,
+      difficulty: 'Avançado',
+      type: 'Cardio',
+      isPremium: true,
       exercises: [
-        { id: '4-1', name: 'Desenvolvimento', sets: 4, reps: '8-12', rest: '90s', completed: false },
-        { id: '4-2', name: 'Elevação Lateral', sets: 3, reps: '12-15', rest: '60s', completed: false },
-        { id: '4-3', name: 'Elevação Frontal', sets: 3, reps: '12-15', rest: '60s', completed: false },
-        { id: '4-4', name: 'Abdominal Supra', sets: 3, reps: '15-20', rest: '45s', completed: false },
-        { id: '4-5', name: 'Prancha', sets: 3, reps: '45-60s', rest: '45s', completed: false },
+        { id: '4-1', name: 'Burpees', sets: 5, reps: '20s on / 40s off', rest: '0s', completed: false },
+        { id: '4-2', name: 'Mountain Climbers', sets: 5, reps: '20s on / 40s off', rest: '0s', completed: false },
+        { id: '4-3', name: 'Jump Squats', sets: 5, reps: '20s on / 40s off', rest: '0s', completed: false },
+        { id: '4-4', name: 'High Knees', sets: 5, reps: '20s on / 40s off', rest: '0s', completed: false },
+        { id: '4-5', name: 'Jumping Jacks', sets: 5, reps: '20s on / 40s off', rest: '0s', completed: false },
       ]
     },
     {
       id: '5',
-      name: 'Treino HIIT Cardio',
-      duration: '30 min',
-      calories: 380,
-      difficulty: 'Avançado',
+      name: 'Funcional - Corpo Inteiro',
+      duration: '40 min',
+      calories: 300,
+      difficulty: 'Iniciante',
+      type: 'Funcional',
+      isPremium: false,
       exercises: [
-        { id: '5-1', name: 'Burpees', sets: 4, reps: '15', rest: '30s', completed: false },
-        { id: '5-2', name: 'Mountain Climbers', sets: 4, reps: '30s', rest: '30s', completed: false },
-        { id: '5-3', name: 'Jump Squats', sets: 4, reps: '15', rest: '30s', completed: false },
-        { id: '5-4', name: 'High Knees', sets: 4, reps: '30s', rest: '30s', completed: false },
-        { id: '5-5', name: 'Jumping Jacks', sets: 4, reps: '30s', rest: '30s', completed: false },
+        { id: '5-1', name: 'Agachamento Livre', sets: 3, reps: '15-20', rest: '60s', completed: false },
+        { id: '5-2', name: 'Flexão de Braço', sets: 3, reps: '10-15', rest: '60s', completed: false },
+        { id: '5-3', name: 'Prancha Isométrica', sets: 3, reps: '30-60s', rest: '45s', completed: false },
+        { id: '5-4', name: 'Afundo Alternado', sets: 3, reps: '12 cada', rest: '60s', completed: false },
+        { id: '5-5', name: 'Abdominal Supra', sets: 3, reps: '15-20', rest: '45s', completed: false },
+        { id: '5-6', name: 'Polichinelo', sets: 3, reps: '30s', rest: '30s', completed: false },
       ]
     },
     {
       id: '6',
-      name: 'Treino Funcional',
+      name: 'Cardio Moderado - Resistência',
       duration: '35 min',
-      calories: 260,
+      calories: 280,
       difficulty: 'Iniciante',
+      type: 'Cardio',
+      isPremium: false,
       exercises: [
-        { id: '6-1', name: 'Flexão de Braço', sets: 3, reps: '10-15', rest: '60s', completed: false },
-        { id: '6-2', name: 'Agachamento Livre', sets: 3, reps: '15-20', rest: '60s', completed: false },
-        { id: '6-3', name: 'Prancha', sets: 3, reps: '30-45s', rest: '45s', completed: false },
-        { id: '6-4', name: 'Afundo', sets: 3, reps: '12 cada', rest: '60s', completed: false },
-        { id: '6-5', name: 'Polichinelo', sets: 3, reps: '30s', rest: '45s', completed: false },
+        { id: '6-1', name: 'Caminhada Rápida', sets: 1, reps: '10 min', rest: '0s', completed: false },
+        { id: '6-2', name: 'Corrida Leve', sets: 1, reps: '15 min', rest: '0s', completed: false },
+        { id: '6-3', name: 'Caminhada Moderada', sets: 1, reps: '10 min', rest: '0s', completed: false },
       ]
-    }
+    },
+    {
+      id: '7',
+      name: 'Upper Body - Força',
+      duration: '55 min',
+      calories: 370,
+      difficulty: 'Avançado',
+      type: 'Musculação',
+      isPremium: true,
+      exercises: [
+        { id: '7-1', name: 'Supino Reto', sets: 5, reps: '5', rest: '180s', completed: false },
+        { id: '7-2', name: 'Desenvolvimento Militar', sets: 4, reps: '6-8', rest: '120s', completed: false },
+        { id: '7-3', name: 'Barra Fixa', sets: 4, reps: '6-10', rest: '120s', completed: false },
+        { id: '7-4', name: 'Remada Curvada', sets: 4, reps: '8-10', rest: '90s', completed: false },
+        { id: '7-5', name: 'Rosca Direta', sets: 3, reps: '8-12', rest: '60s', completed: false },
+        { id: '7-6', name: 'Tríceps Paralelas', sets: 3, reps: '8-12', rest: '60s', completed: false },
+      ]
+    },
+    {
+      id: '8',
+      name: 'Lower Body - Hipertrofia',
+      duration: '55 min',
+      calories: 420,
+      difficulty: 'Intermediário',
+      type: 'Musculação',
+      isPremium: true,
+      exercises: [
+        { id: '8-1', name: 'Agachamento Frontal', sets: 4, reps: '8-12', rest: '120s', completed: false },
+        { id: '8-2', name: 'Levantamento Terra', sets: 4, reps: '6-10', rest: '150s', completed: false },
+        { id: '8-3', name: 'Leg Press', sets: 3, reps: '12-15', rest: '90s', completed: false },
+        { id: '8-4', name: 'Cadeira Extensora', sets: 3, reps: '15-20', rest: '60s', completed: false },
+        { id: '8-5', name: 'Mesa Flexora', sets: 3, reps: '15-20', rest: '60s', completed: false },
+        { id: '8-6', name: 'Panturrilha Sentado', sets: 4, reps: '20-25', rest: '45s', completed: false },
+      ]
+    },
   ];
+
+  const filters = ['Todos', 'Musculação', 'Cardio', 'Funcional'];
+
+  const filteredWorkouts = workouts.filter(workout => {
+    // Filtro por tipo
+    if (selectedFilter !== 'Todos' && workout.type !== selectedFilter) {
+      return false;
+    }
+    
+    // Filtro por plano (Premium)
+    if (selectedPlan === 'Gratuito' && workout.isPremium) {
+      return false;
+    }
+    
+    return true;
+  });
 
   const getDifficultyColor = (difficulty: string) => {
     switch (difficulty) {
@@ -136,12 +214,16 @@ export default function TreinoPage() {
   };
 
   const startWorkout = (workoutId: string) => {
+    const workout = workouts.find(w => w.id === workoutId);
+    if (workout?.isPremium && selectedPlan === 'Gratuito') {
+      alert('Este treino é exclusivo para assinantes Premium. Assine agora para ter acesso!');
+      return;
+    }
     setActiveWorkout(workoutId);
     setCompletedExercises(new Set());
   };
 
   const finishWorkout = () => {
-    // Aqui você pode adicionar lógica para salvar o treino concluído
     alert('Treino concluído! Parabéns! 🎉');
     setActiveWorkout(null);
     setCompletedExercises(new Set());
@@ -284,8 +366,8 @@ export default function TreinoPage() {
               <Trophy className="w-5 h-5 text-emerald-600" />
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold text-gray-900">12</div>
-              <div className="text-xs text-gray-500">Treinos</div>
+              <div className="text-2xl font-bold text-gray-900">{filteredWorkouts.length}</div>
+              <div className="text-xs text-gray-500">Disponíveis</div>
             </div>
           </div>
 
@@ -294,7 +376,9 @@ export default function TreinoPage() {
               <Flame className="w-5 h-5 text-orange-600" />
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold text-gray-900">3.2k</div>
+              <div className="text-2xl font-bold text-gray-900">
+                {filteredWorkouts.reduce((sum, w) => sum + w.calories, 0)}
+              </div>
               <div className="text-xs text-gray-500">Calorias</div>
             </div>
           </div>
@@ -304,32 +388,42 @@ export default function TreinoPage() {
               <TrendingUp className="w-5 h-5 text-purple-600" />
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold text-gray-900">8h</div>
-              <div className="text-xs text-gray-500">Tempo</div>
+              <div className="text-2xl font-bold text-gray-900">
+                {Math.round(filteredWorkouts.reduce((sum, w) => sum + parseInt(w.duration), 0) / 60)}h
+              </div>
+              <div className="text-xs text-gray-500">Tempo Total</div>
             </div>
           </div>
         </div>
 
         {/* Filtros */}
         <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
-          <button className="px-4 py-2 bg-orange-600 text-white rounded-full text-sm font-semibold whitespace-nowrap">
-            Todos
-          </button>
-          <button className="px-4 py-2 bg-white text-gray-700 rounded-full text-sm font-semibold whitespace-nowrap border border-gray-200">
-            Musculação
-          </button>
-          <button className="px-4 py-2 bg-white text-gray-700 rounded-full text-sm font-semibold whitespace-nowrap border border-gray-200">
-            Cardio
-          </button>
-          <button className="px-4 py-2 bg-white text-gray-700 rounded-full text-sm font-semibold whitespace-nowrap border border-gray-200">
-            Funcional
-          </button>
+          {filters.map((filter) => (
+            <button
+              key={filter}
+              onClick={() => setSelectedFilter(filter)}
+              className={`px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${
+                selectedFilter === filter
+                  ? 'bg-orange-600 text-white'
+                  : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'
+              }`}
+            >
+              {filter}
+            </button>
+          ))}
         </div>
 
         {/* Lista de Treinos */}
         <div className="space-y-4 mb-6">
-          {workouts.map((workout) => (
+          {filteredWorkouts.map((workout) => (
             <div key={workout.id} className="bg-white rounded-2xl shadow-sm overflow-hidden">
+              {workout.isPremium && (
+                <div className="bg-gradient-to-r from-amber-400 to-orange-500 px-4 py-2 flex items-center gap-2">
+                  <Trophy className="w-4 h-4 text-white" />
+                  <span className="text-xs font-semibold text-white">TREINO PREMIUM</span>
+                </div>
+              )}
+              
               <div className="p-5">
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex-1">
@@ -337,6 +431,9 @@ export default function TreinoPage() {
                     <div className="flex items-center gap-2 mb-2">
                       <span className={`px-2 py-1 rounded-full text-xs font-medium ${getDifficultyColor(workout.difficulty)}`}>
                         {workout.difficulty}
+                      </span>
+                      <span className="px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700">
+                        {workout.type}
                       </span>
                     </div>
                   </div>
@@ -360,15 +457,27 @@ export default function TreinoPage() {
 
                 <button 
                   onClick={() => startWorkout(workout.id)}
-                  className="w-full bg-gradient-to-r from-orange-500 to-red-600 text-white py-3 rounded-xl font-semibold flex items-center justify-center gap-2 hover:shadow-lg transition-all"
+                  className={`w-full py-3 rounded-xl font-semibold flex items-center justify-center gap-2 transition-all ${
+                    workout.isPremium && selectedPlan === 'Gratuito'
+                      ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-white hover:shadow-lg'
+                      : 'bg-gradient-to-r from-orange-500 to-red-600 text-white hover:shadow-lg'
+                  }`}
                 >
                   <Play className="w-5 h-5" />
-                  Iniciar Treino
+                  {workout.isPremium && selectedPlan === 'Gratuito' ? 'Desbloquear Premium' : 'Iniciar Treino'}
                 </button>
               </div>
             </div>
           ))}
         </div>
+
+        {filteredWorkouts.length === 0 && (
+          <div className="text-center py-12">
+            <Dumbbell className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+            <p className="text-gray-600">Nenhum treino disponível neste filtro</p>
+            <p className="text-sm text-gray-500 mt-1">Tente outro filtro ou assine Premium</p>
+          </div>
+        )}
       </main>
 
       <BottomNav />

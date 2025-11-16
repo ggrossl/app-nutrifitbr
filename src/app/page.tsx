@@ -3,14 +3,70 @@
 import { useState, useEffect } from 'react';
 import TopNav from '@/components/custom/TopNav';
 import BottomNav from '@/components/custom/BottomNav';
-import { Flame, Droplet, TrendingDown, Clock, Dumbbell, BookOpen, ChevronRight, Crown, Target } from 'lucide-react';
+import { Flame, Droplet, TrendingDown, Clock, Dumbbell, BookOpen, ChevronRight, Crown, Target, Plus, Minus, Settings } from 'lucide-react';
 import Link from 'next/link';
 import { loadPlanConfig, PlanConfig } from '@/lib/planConfig';
+
+// Lições do dia (rotativas)
+const dailyLessons = [
+  {
+    title: 'A Importância da Hidratação',
+    content: 'Beber água adequadamente ajuda no metabolismo, controle de apetite e recuperação muscular. Mantenha-se hidratado!'
+  },
+  {
+    title: 'Proteína em Cada Refeição',
+    content: 'Distribuir proteína ao longo do dia otimiza a síntese muscular e aumenta a saciedade, facilitando o controle do peso.'
+  },
+  {
+    title: 'Durma Bem, Emagreça Melhor',
+    content: 'O sono adequado (7-9h) regula hormônios da fome e saciedade, sendo essencial para resultados duradouros.'
+  },
+  {
+    title: 'Carboidratos Não São Vilões',
+    content: 'Carboidratos fornecem energia para treinos intensos. Escolha fontes integrais e ajuste a quantidade ao seu objetivo.'
+  },
+  {
+    title: 'Consistência > Perfeição',
+    content: 'Resultados vêm da consistência, não da perfeição. Pequenos hábitos diários geram grandes transformações.'
+  },
+  {
+    title: 'Gorduras Saudáveis São Essenciais',
+    content: 'Abacate, castanhas e azeite fornecem gorduras essenciais para hormônios, saciedade e absorção de vitaminas.'
+  },
+  {
+    title: 'Coma Devagar e Mastigue Bem',
+    content: 'Mastigar bem e comer devagar melhora a digestão e aumenta a saciedade, ajudando no controle das porções.'
+  }
+];
+
+interface FastingConfig {
+  duration: number; // horas de jejum
+  startTime: string; // hora de início (HH:MM)
+  endTime: string; // hora de término (HH:MM)
+}
 
 export default function Dashboard() {
   const [mounted, setMounted] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState('Gratuito');
   const [planConfig, setPlanConfig] = useState<PlanConfig | null>(null);
+  const [userData, setUserData] = useState<any>(null);
+  const [dailyLesson, setDailyLesson] = useState(dailyLessons[0]);
+  const [showFastingModal, setShowFastingModal] = useState(false);
+  const [fastingConfig, setFastingConfig] = useState<FastingConfig>({
+    duration: 16,
+    startTime: '20:00',
+    endTime: '12:00'
+  });
+  const [fastingActive, setFastingActive] = useState(false);
+
+  // Carregar dados consumidos do diário
+  const [consumedData, setConsumedData] = useState({
+    calories: 0,
+    protein: 0,
+    carbs: 0,
+    fat: 0,
+    water: 0
+  });
 
   useEffect(() => {
     setMounted(true);
@@ -18,6 +74,7 @@ export default function Dashboard() {
     // Carregar plano selecionado e configuração
     const savedPlan = localStorage.getItem('selectedPlan');
     const config = loadPlanConfig();
+    const savedUserData = localStorage.getItem('userData');
     
     if (savedPlan) {
       setSelectedPlan(savedPlan);
@@ -26,9 +83,90 @@ export default function Dashboard() {
     if (config) {
       setPlanConfig(config);
     }
+
+    if (savedUserData) {
+      try {
+        setUserData(JSON.parse(savedUserData));
+      } catch (error) {
+        console.error('Erro ao carregar dados do usuário:', error);
+      }
+    }
+
+    // Carregar lição do dia (baseada no dia do ano)
+    const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000);
+    setDailyLesson(dailyLessons[dayOfYear % dailyLessons.length]);
+
+    // Carregar configuração de jejum
+    const savedFastingConfig = localStorage.getItem('fastingConfig');
+    const savedFastingActive = localStorage.getItem('fastingActive');
+    
+    if (savedFastingConfig) {
+      setFastingConfig(JSON.parse(savedFastingConfig));
+    }
+    
+    if (savedFastingActive === 'true') {
+      setFastingActive(true);
+    }
+
+    // Carregar dados consumidos do localStorage (simulando integração com diário)
+    loadConsumedData();
   }, []);
 
-  // Usar dados do plano configurado ou dados mockados
+  const loadConsumedData = () => {
+    // Aqui você pode integrar com o sistema de diário real
+    // Por enquanto, vamos simular com dados do localStorage
+    const today = new Date().toISOString().split('T')[0];
+    const diaryData = localStorage.getItem(`diary-${today}`);
+    
+    if (diaryData) {
+      try {
+        const data = JSON.parse(diaryData);
+        setConsumedData(data);
+      } catch (error) {
+        console.error('Erro ao carregar dados do diário:', error);
+      }
+    }
+  };
+
+  const handleWaterAdd = (amount: number) => {
+    const newWater = Math.max(0, consumedData.water + amount);
+    const today = new Date().toISOString().split('T')[0];
+    const updatedData = { ...consumedData, water: newWater };
+    
+    setConsumedData(updatedData);
+    localStorage.setItem(`diary-${today}`, JSON.stringify(updatedData));
+  };
+
+  const saveFastingConfig = () => {
+    localStorage.setItem('fastingConfig', JSON.stringify(fastingConfig));
+    localStorage.setItem('fastingActive', 'true');
+    setFastingActive(true);
+    setShowFastingModal(false);
+  };
+
+  const calculateFastingTimeRemaining = () => {
+    if (!fastingActive) return 0;
+    
+    const now = new Date();
+    const [endHour, endMinute] = fastingConfig.endTime.split(':').map(Number);
+    const endTime = new Date();
+    endTime.setHours(endHour, endMinute, 0, 0);
+    
+    if (endTime < now) {
+      endTime.setDate(endTime.getDate() + 1);
+    }
+    
+    const diff = endTime.getTime() - now.getTime();
+    return Math.max(0, Math.floor(diff / 1000));
+  };
+
+  const formatFastingTime = (seconds: number) => {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    return `${hours}h ${minutes}m`;
+  };
+
+  // Usar dados do plano configurado ou dados padrão
   const dailyGoals = planConfig ? {
     calories: planConfig.calories,
     protein: planConfig.protein,
@@ -43,30 +181,13 @@ export default function Dashboard() {
     water: 2500,
   };
 
-  // Dados mockados do usuário (consumo atual)
-  const userData = {
-    name: 'Maria',
-    caloriesConsumed: 1450,
-    proteinConsumed: 85,
-    carbsConsumed: 150,
-    fatConsumed: 45,
-    waterConsumed: 1500,
-    weight: 68.5,
-    fastingActive: true,
-    fastingTimeRemaining: 14400, // 4 horas em segundos
-  };
+  const caloriesPercent = (consumedData.calories / dailyGoals.calories) * 100;
+  const proteinPercent = (consumedData.protein / dailyGoals.protein) * 100;
+  const carbsPercent = (consumedData.carbs / dailyGoals.carbs) * 100;
+  const fatPercent = (consumedData.fat / dailyGoals.fat) * 100;
+  const waterPercent = (consumedData.water / dailyGoals.water) * 100;
 
-  const caloriesPercent = (userData.caloriesConsumed / dailyGoals.calories) * 100;
-  const proteinPercent = (userData.proteinConsumed / dailyGoals.protein) * 100;
-  const carbsPercent = (userData.carbsConsumed / dailyGoals.carbs) * 100;
-  const fatPercent = (userData.fatConsumed / dailyGoals.fat) * 100;
-  const waterPercent = (userData.waterConsumed / dailyGoals.water) * 100;
-
-  const formatFastingTime = (seconds: number) => {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    return `${hours}h ${minutes}m`;
-  };
+  const fastingTimeRemaining = calculateFastingTimeRemaining();
 
   if (!mounted) return null;
 
@@ -77,7 +198,9 @@ export default function Dashboard() {
       <main className="pt-20 px-4 max-w-lg mx-auto">
         {/* Saudação */}
         <div className="mb-6">
-          <h2 className="text-2xl font-bold text-gray-900">Olá, {userData.name}! 👋</h2>
+          <h2 className="text-2xl font-bold text-gray-900">
+            Olá, {userData?.name || 'Usuário'}! 👋
+          </h2>
           <p className="text-gray-600 mt-1">Vamos continuar sua jornada de saúde hoje</p>
         </div>
 
@@ -135,11 +258,11 @@ export default function Dashboard() {
           
           <div className="flex items-end justify-between mb-4">
             <div>
-              <div className="text-4xl font-bold">{userData.caloriesConsumed}</div>
+              <div className="text-4xl font-bold">{consumedData.calories}</div>
               <div className="text-sm opacity-90">de {dailyGoals.calories} kcal</div>
             </div>
             <div className="text-right">
-              <div className="text-2xl font-semibold">{dailyGoals.calories - userData.caloriesConsumed}</div>
+              <div className="text-2xl font-semibold">{dailyGoals.calories - consumedData.calories}</div>
               <div className="text-xs opacity-90">restantes</div>
             </div>
           </div>
@@ -157,7 +280,7 @@ export default function Dashboard() {
         <div className="grid grid-cols-3 gap-3 mb-6">
           <div className="bg-white rounded-2xl p-4 shadow-sm">
             <div className="text-xs text-gray-500 mb-2">Proteína</div>
-            <div className="text-xl font-bold text-blue-600">{userData.proteinConsumed}g</div>
+            <div className="text-xl font-bold text-blue-600">{consumedData.protein.toFixed(1)}g</div>
             <div className="text-xs text-gray-400">de {dailyGoals.protein}g</div>
             <div className="w-full bg-gray-100 rounded-full h-1.5 mt-2">
               <div 
@@ -169,7 +292,7 @@ export default function Dashboard() {
 
           <div className="bg-white rounded-2xl p-4 shadow-sm">
             <div className="text-xs text-gray-500 mb-2">Carboidratos</div>
-            <div className="text-xl font-bold text-orange-600">{userData.carbsConsumed}g</div>
+            <div className="text-xl font-bold text-orange-600">{consumedData.carbs.toFixed(1)}g</div>
             <div className="text-xs text-gray-400">de {dailyGoals.carbs}g</div>
             <div className="w-full bg-gray-100 rounded-full h-1.5 mt-2">
               <div 
@@ -181,7 +304,7 @@ export default function Dashboard() {
 
           <div className="bg-white rounded-2xl p-4 shadow-sm">
             <div className="text-xs text-gray-500 mb-2">Gorduras</div>
-            <div className="text-xl font-bold text-purple-600">{userData.fatConsumed}g</div>
+            <div className="text-xl font-bold text-purple-600">{consumedData.fat.toFixed(1)}g</div>
             <div className="text-xs text-gray-400">de {dailyGoals.fat}g</div>
             <div className="w-full bg-gray-100 rounded-full h-1.5 mt-2">
               <div 
@@ -199,13 +322,28 @@ export default function Dashboard() {
               <Droplet className="w-5 h-5 text-cyan-500" />
               <span className="text-sm font-semibold text-gray-700">Água</span>
             </div>
-            <div className="text-2xl font-bold text-gray-900">{userData.waterConsumed}ml</div>
+            <div className="text-2xl font-bold text-gray-900">{consumedData.water}ml</div>
             <div className="text-xs text-gray-500 mb-2">de {dailyGoals.water}ml</div>
-            <div className="w-full bg-gray-100 rounded-full h-2">
+            <div className="w-full bg-gray-100 rounded-full h-2 mb-2">
               <div 
                 className="bg-cyan-500 h-full rounded-full"
                 style={{ width: `${Math.min(waterPercent, 100)}%` }}
               />
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={() => handleWaterAdd(250)}
+                className="flex-1 bg-cyan-50 text-cyan-600 py-1.5 rounded-lg text-xs font-semibold hover:bg-cyan-100 transition-colors flex items-center justify-center gap-1"
+              >
+                <Plus className="w-3 h-3" />
+                250ml
+              </button>
+              <button
+                onClick={() => handleWaterAdd(-250)}
+                className="bg-gray-100 text-gray-600 p-1.5 rounded-lg hover:bg-gray-200 transition-colors"
+              >
+                <Minus className="w-3 h-3" />
+              </button>
             </div>
           </div>
 
@@ -214,8 +352,8 @@ export default function Dashboard() {
               <TrendingDown className="w-5 h-5 text-emerald-500" />
               <span className="text-sm font-semibold text-gray-700">Peso Atual</span>
             </div>
-            <div className="text-2xl font-bold text-gray-900">{userData.weight} kg</div>
-            <div className="text-xs text-emerald-600 font-medium">-2.5 kg este mês</div>
+            <div className="text-2xl font-bold text-gray-900">{userData?.weight || 70} kg</div>
+            <div className="text-xs text-gray-500">Objetivo: {userData?.goal || 'Emagrecimento'}</div>
           </div>
         </div>
 
@@ -248,19 +386,39 @@ export default function Dashboard() {
         )}
 
         {/* Jejum Intermitente */}
-        {userData.fastingActive && (
-          <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl p-5 mb-6 text-white shadow-lg">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <Clock className="w-5 h-5" />
-                <span className="font-semibold">Jejum Intermitente 16:8</span>
-              </div>
-              <span className="text-xs bg-white/20 px-2 py-1 rounded-full">Ativo</span>
+        <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl p-5 mb-6 text-white shadow-lg">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <Clock className="w-5 h-5" />
+              <span className="font-semibold">Jejum Intermitente {fastingConfig.duration}:{24 - fastingConfig.duration}</span>
             </div>
-            <div className="text-3xl font-bold mb-1">{formatFastingTime(userData.fastingTimeRemaining)}</div>
-            <div className="text-sm opacity-90">restantes para completar o jejum</div>
+            <button
+              onClick={() => setShowFastingModal(true)}
+              className="p-1.5 bg-white/20 rounded-lg hover:bg-white/30 transition-colors"
+            >
+              <Settings className="w-4 h-4" />
+            </button>
           </div>
-        )}
+          {fastingActive ? (
+            <>
+              <div className="text-3xl font-bold mb-1">{formatFastingTime(fastingTimeRemaining)}</div>
+              <div className="text-sm opacity-90">restantes para completar o jejum</div>
+              <div className="text-xs opacity-75 mt-2">
+                Início: {fastingConfig.startTime} • Término: {fastingConfig.endTime}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="text-sm opacity-90 mb-3">Configure seu horário de jejum</div>
+              <button
+                onClick={() => setShowFastingModal(true)}
+                className="w-full bg-white/20 hover:bg-white/30 py-2 rounded-lg font-semibold text-sm transition-colors"
+              >
+                Configurar Jejum
+              </button>
+            </>
+          )}
+        </div>
 
         {/* Ações Rápidas */}
         <div className="mb-6">
@@ -289,15 +447,82 @@ export default function Dashboard() {
           <div className="flex items-start justify-between mb-3">
             <div>
               <div className="text-xs text-amber-600 font-semibold mb-1">LIÇÃO DO DIA</div>
-              <h4 className="font-bold text-gray-900">A Importância da Hidratação</h4>
+              <h4 className="font-bold text-gray-900">{dailyLesson.title}</h4>
             </div>
             <ChevronRight className="w-5 h-5 text-gray-400" />
           </div>
           <p className="text-sm text-gray-600 leading-relaxed">
-            Beber água adequadamente ajuda no metabolismo, controle de apetite e recuperação muscular. Mantenha-se hidratado!
+            {dailyLesson.content}
           </p>
         </div>
       </main>
+
+      {/* Modal de Configuração de Jejum */}
+      {showFastingModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6">
+            <h3 className="text-xl font-bold text-gray-900 mb-4">Configurar Jejum Intermitente</h3>
+            
+            <div className="space-y-4 mb-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Duração do Jejum (horas)
+                </label>
+                <select
+                  value={fastingConfig.duration}
+                  onChange={(e) => setFastingConfig({ ...fastingConfig, duration: Number(e.target.value) })}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                >
+                  <option value={12}>12 horas (12:12)</option>
+                  <option value={14}>14 horas (14:10)</option>
+                  <option value={16}>16 horas (16:8)</option>
+                  <option value={18}>18 horas (18:6)</option>
+                  <option value={20}>20 horas (20:4)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Horário de Início do Jejum
+                </label>
+                <input
+                  type="time"
+                  value={fastingConfig.startTime}
+                  onChange={(e) => setFastingConfig({ ...fastingConfig, startTime: e.target.value })}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Horário de Término do Jejum
+                </label>
+                <input
+                  type="time"
+                  value={fastingConfig.endTime}
+                  onChange={(e) => setFastingConfig({ ...fastingConfig, endTime: e.target.value })}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowFastingModal(false)}
+                className="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-semibold hover:bg-gray-200 transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={saveFastingConfig}
+                className="flex-1 bg-purple-600 text-white py-3 rounded-xl font-semibold hover:bg-purple-700 transition-colors"
+              >
+                Salvar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <BottomNav />
     </div>

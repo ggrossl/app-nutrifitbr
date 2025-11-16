@@ -13,6 +13,7 @@ interface DietPlan {
   calories: number;
   duration: string;
   difficulty: 'Fácil' | 'Moderado' | 'Avançado';
+  category: 'Emagrecimento' | 'Ganho de Massa' | 'Low Carb' | 'Manutenção';
   isPremium: boolean;
   benefits: string[];
 }
@@ -45,62 +46,84 @@ export default function PlanosPage() {
       calories: 1600,
       duration: '12 semanas',
       difficulty: 'Fácil',
+      category: 'Emagrecimento',
       isPremium: false,
       benefits: ['Déficit calórico controlado', 'Refeições balanceadas', 'Receitas brasileiras']
     },
     {
       id: '2',
+      name: 'Emagrecimento Acelerado',
+      description: 'Déficit calórico maior para resultados mais rápidos',
+      calories: 1400,
+      duration: '8 semanas',
+      difficulty: 'Moderado',
+      category: 'Emagrecimento',
+      isPremium: true,
+      benefits: ['Déficit de 25%', 'Resultados rápidos', 'Acompanhamento nutricional', 'Receitas exclusivas']
+    },
+    {
+      id: '3',
       name: 'Ganho de Massa Muscular',
       description: 'Dieta hipercalórica com foco em proteínas para hipertrofia',
       calories: 2400,
       duration: '16 semanas',
       difficulty: 'Moderado',
+      category: 'Ganho de Massa',
       isPremium: true,
       benefits: ['Alta proteína', 'Superávit calórico', 'Timing nutricional', 'Suplementação']
     },
     {
-      id: '3',
+      id: '4',
+      name: 'Ganho de Massa Limpo',
+      description: 'Hipertrofia com mínimo ganho de gordura',
+      calories: 2200,
+      duration: '20 semanas',
+      difficulty: 'Avançado',
+      category: 'Ganho de Massa',
+      isPremium: true,
+      benefits: ['Superávit moderado', 'Alimentos limpos', 'Controle de macros', 'Cardio estratégico']
+    },
+    {
+      id: '5',
       name: 'Low Carb Brasileiro',
       description: 'Redução de carboidratos com alimentos típicos do Brasil',
       calories: 1400,
       duration: '8 semanas',
       difficulty: 'Moderado',
+      category: 'Low Carb',
       isPremium: true,
       benefits: ['Baixo carboidrato', 'Cetose nutricional', 'Receitas adaptadas', 'Controle glicêmico']
     },
     {
-      id: '4',
+      id: '6',
+      name: 'Low Carb Intensivo',
+      description: 'Protocolo cetogênico para máxima queima de gordura',
+      calories: 1300,
+      duration: '6 semanas',
+      difficulty: 'Avançado',
+      category: 'Low Carb',
+      isPremium: true,
+      benefits: ['Cetose profunda', 'Queima acelerada', 'Suplementação específica', 'Monitoramento']
+    },
+    {
+      id: '7',
       name: 'Manutenção Equilibrada',
       description: 'Mantenha seu peso ideal com alimentação balanceada',
       calories: 2000,
       duration: 'Contínuo',
       difficulty: 'Fácil',
+      category: 'Manutenção',
       isPremium: false,
       benefits: ['Equilíbrio nutricional', 'Flexibilidade alimentar', 'Sustentável']
     },
-    {
-      id: '5',
-      name: 'Detox Natural',
-      description: 'Plano de desintoxicação com alimentos naturais e orgânicos',
-      calories: 1500,
-      duration: '4 semanas',
-      difficulty: 'Avançado',
-      isPremium: true,
-      benefits: ['Alimentos orgânicos', 'Anti-inflamatório', 'Sucos detox', 'Reset metabólico']
-    },
-    {
-      id: '6',
-      name: 'Vegetariano Completo',
-      description: 'Nutrição completa sem carne, com proteínas vegetais',
-      calories: 1800,
-      duration: '12 semanas',
-      difficulty: 'Moderado',
-      isPremium: true,
-      benefits: ['100% vegetal', 'Proteínas completas', 'Suplementação B12', 'Receitas variadas']
-    }
   ];
 
   const filters = ['Todos', 'Emagrecimento', 'Ganho de Massa', 'Low Carb'];
+
+  const filteredPlans = plans.filter(plan => {
+    if (selectedFilter === 'Todos') return true;
+    return plan.category === selectedFilter;
+  });
 
   const getDifficultyColor = (difficulty: string) => {
     switch (difficulty) {
@@ -163,7 +186,7 @@ export default function PlanosPage() {
 
         {/* Lista de Planos */}
         <div className="space-y-4 mb-6">
-          {plans.map((plan) => (
+          {filteredPlans.map((plan) => (
             <div key={plan.id} className="bg-white rounded-2xl shadow-sm overflow-hidden">
               {plan.isPremium && (
                 <div className="bg-gradient-to-r from-amber-400 to-orange-500 px-4 py-2 flex items-center gap-2">
@@ -234,6 +257,13 @@ export default function PlanosPage() {
             </div>
           ))}
         </div>
+
+        {filteredPlans.length === 0 && (
+          <div className="text-center py-12">
+            <TrendingDown className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+            <p className="text-gray-600">Nenhum plano disponível neste filtro</p>
+          </div>
+        )}
 
         {/* Banner Premium */}
         <div className="bg-gradient-to-br from-purple-600 to-indigo-600 rounded-2xl p-6 text-white mb-6">
